@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Homework Portal - Subject Management</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --admin-color: #e74c3c;
+            --worker-color: #f39c12;
+            --bg: #f4f7f6;
+            --dark: #2c3e50;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { background: white; padding: 2.5rem; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); width: 100%; max-width: 900px; }
+        .hidden { display: none !important; }
+        
+        /* Form Elements */
+        .input-group { margin-bottom: 15px; }
+        input, select { width: 100%; padding: 12px; margin-top: 5px; border: 1.5px solid #eee; border-radius: 8px; box-sizing: border-box; transition: 0.3s; }
+        input:focus { border-color: var(--primary); outline: none; }
+        
+        button { background: var(--primary); color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.2s; }
+        button:hover { opacity: 0.9; }
+        .btn-sm { width: auto; padding: 6px 15px; font-size: 0.85rem; }
+        .btn-worker { background: var(--worker-color); }
+
+        /* Sections */
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f0f0f0; padding-bottom: 1rem; margin-bottom: 2rem; }
+        .card { background: #f8fafc; padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #edf2f7; }
+        .success-banner { background: #27ae60; color: white; padding: 12px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
+
+        /* Calendar */
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin: 15px 0; }
+        .day { padding: 12px; border: 1.5px solid #eee; text-align: center; cursor: pointer; border-radius: 10px; background: white; }
+        .day.selected { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 4px 10px rgba(74,144,226,0.3); }
+
+        /* Task Items */
+        .task-item { border-left: 5px solid var(--primary); padding: 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.02); border-radius: 4px; }
+        .role-badge { font-size: 0.7rem; padding: 3px 10px; border-radius: 20px; color: white; text-transform: uppercase; margin-left: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="login-section" class="container">
+        <h2 style="text-align: center; color: var(--dark);">StudySync Portal</h2>
+        <div class="input-group">
+            <label>Email Address</label>
+            <input type="email" id="login-email" placeholder="Example: User@mail.com">
+        </div>
+        <div class="input-group">
+            <label>Password</label>
+            <input type="password" id="login-pass" placeholder="••••••••">
+        </div>
+        <button onclick="handleLogin()">Login</button>
+        <p style="text-align:center; color: #94a3b8; font-size: 0.8rem; margin-top:20px;">
+            Admin: admin@mail.com | Worker: worker@mail.com
+        </p>
+    </div>
+
+    <div id="dashboard" class="container hidden">
+        <div id="login-toast" class="success-banner hidden">Login</div>
+        
+        <div class="header">
+            <div>
+                <h2 id="user-display" style="margin:0; color: var(--dark);">User</h2>
+                <span id="role-label" class="role-badge"></span>
+            </div>
+            <button onclick="location.reload()" style="width:auto; background:#64748b;">Logout</button>
+        </div>
+
+        <div id="shared-tools" class="card">
+            <h3 style="margin-top:0; font-size: 1.1rem; color: var(--dark);">Management Tools</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                    <label style="font-size: 0.85rem; font-weight: bold;">1. Create Homework</label>
+                    <select id="hw-subject" style="margin-bottom: 8px;"></select>
+                    <input type="text" id="hw-title" placeholder="Homework description...">
+                    <button onclick="addTask()" class="btn-sm" style="margin-top: 8px; width: 100%;">Add Task</button>
+                </div>
+                <div>
+                    <label style="font-size: 0.85rem; font-weight: bold;">2. Register New Subject</label>
+                    <input type="text" id="new-sub-input" placeholder="e.g. Computer Science" style="margin-bottom: 8px;">
+                    <button onclick="addNewSubject()" class="btn-sm btn-worker" style="width: 100%;">Add Subject</button>
+                </div>
+            </div>
+        </div>
+
+        <h3 style="margin-bottom: 0;">Schedule</h3>
+        <div id="calendar" class="calendar-grid"></div>
+
+        <h3>Homework for <span id="current-date-label" style="color:var(--primary)">Today</span></h3>
+        <div id="task-list"></div>
+
+        <div id="admin-panel" class="card hidden" style="border: 2px solid #fed7d7; background: #fff5f5;">
+            <h3 style="color: var(--admin-color); margin-top: 0;">Admin: User Account Management</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                <input type="email" id="new-user-email" placeholder="Email">
+                <input type="password" id="new-user-pass" placeholder="Password">
+                <select id="new-user-role">
+                    <option value="normal">Normal User</option>
+                    <option value="worker">Worker Account</option>
+                    <option value="admin">Administrator</option>
+                </select>
+            </div>
+            <button onclick="adminCreateUser()" style="background: var(--admin-color); margin-top:15px; width: auto; padding: 10px 25px;">Create New Account</button>
+        </div>
+    </div>
+
+    <script>
+        // Data Sync
+        let users = JSON.parse(localStorage.getItem('sys_users')) || [
+            { email: "pdo43za@gmail.com", pass: "Admin@123", role: "admin" },
+            { email: "worker@mail.com", pass: "work123", role: "worker" }
+        ];
+        let tasks = JSON.parse(localStorage.getItem('sys_tasks')) || [];
+        let subjects = JSON.parse(localStorage.getItem('sys_subs')) || ["Mathematics", "Science", "Literature"];
+        
+        let currentUser = null;
+        let selectedDate = new Date().toISOString().split('T')[0];
+
+        function handleLogin() {
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-pass').value;
+            const user = users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.pass === pass);
+
+            if (user) {
+                currentUser = user;
+                showDashboard();
+            } else {
+                alert("Login Error: Incorrect email or password.");
+            }
+        }
+
+        function showDashboard() {
+            document.getElementById('login-section').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+            
+            const toast = document.getElementById('login-toast');
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.style.display = 'none', 3000);
+
+            document.getElementById('user-display').innerText = currentUser.email.split('@')[0];
+            const rLabel = document.getElementById('role-label');
+            rLabel.innerText = currentUser.role;
+            rLabel.style.background = currentUser.role === 'admin' ? 'var(--admin-color)' : (currentUser.role === 'worker' ? 'var(--worker-color)' : 'var(--primary)');
+
+            // Show Admin section only for Admin
+            if (currentUser.role === 'admin') {
+                document.getElementById('admin-panel').classList.remove('hidden');
+            }
+
+            renderCalendar();
+            renderSubjects();
+            renderTasks();
+        }
+
+        // --- SUBJECT MANAGEMENT (FOR WORKER & ADMIN) ---
+        function addNewSubject() {
+            const subInput = document.getElementById('new-sub-input');
+            const subVal = subInput.value.trim();
+            
+            if (subVal) {
+                subjects.push(subVal);
+                localStorage.setItem('sys_subs', JSON.stringify(subjects));
+                subInput.value = '';
+                renderSubjects();
+                alert(`Subject "${subVal}" added to the system.`);
+            }
+        }
+
+        function renderSubjects() {
+            const sel = document.getElementById('hw-subject');
+            sel.innerHTML = subjects.map(s => `<option value="${s}">${s}</option>`).join('');
+        }
+
+        // --- CALENDAR & TASKS ---
+        function renderCalendar() {
+            const cal = document.getElementById('calendar');
+            cal.innerHTML = '';
+            for (let i = -3; i <= 3; i++) {
+                const d = new Date();
+                d.setDate(d.getDate() + i);
+                const dStr = d.toISOString().split('T')[0];
+                const div = document.createElement('div');
+                div.className = `day ${dStr === selectedDate ? 'selected' : ''}`;
+                div.innerHTML = `<div style="font-size:0.7rem">${d.toLocaleString('default', {weekday: 'short'})}</div><strong>${d.getDate()}</strong>`;
+                div.onclick = () => { 
+                    selectedDate = dStr; 
+                    document.getElementById('current-date-label').innerText = dStr; 
+                    renderCalendar(); 
+                    renderTasks(); 
+                };
+                cal.appendChild(div);
+            }
+        }
+
+        function addTask() {
+            const title = document.getElementById('hw-title').value;
+            const sub = document.getElementById('hw-subject').value;
+            if(!title) return;
+            tasks.push({ id: Date.now(), title, subject: sub, date: selectedDate, creator: currentUser.email });
+            saveData();
+            document.getElementById('hw-title').value = '';
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('task-list');
+            const filtered = tasks.filter(t => t.date === selectedDate);
+            container.innerHTML = filtered.length ? '' : '<p style="color:#94a3b8; text-align:center;">No assignments scheduled.</p>';
+            
+            filtered.forEach(t => {
+                const div = document.createElement('div');
+                div.className = 'task-item';
+                const canEdit = currentUser.role === 'worker' || currentUser.role === 'admin';
+                
+                div.innerHTML = `
+                    <div id="t-body-${t.id}">
+                        <strong style="color:var(--primary)">[${t.subject}]</strong> ${t.title}
+                        <div style="font-size:0.7rem; color:#94a3b8">By: ${t.creator}</div>
+                    </div>
+                    ${canEdit ? `<button class="btn-sm btn-worker" onclick="editTask(${t.id})">Edit</button>` : ''}
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function editTask(id) {
+            const task = tasks.find(t => t.id === id);
+            const body = document.getElementById(`t-body-${t.id}`);
+            // Logic to turn text into inputs for editing (similar to previous version)
+            const newTitle = prompt("Edit Homework Title:", task.title);
+            if (newTitle !== null) {
+                task.title = newTitle;
+                saveData();
+                renderTasks();
+            }
+        }
+
+        // --- ADMIN ONLY ---
+        function adminCreateUser() {
+            const email = document.getElementById('new-user-email').value;
+            const pass = document.getElementById('new-user-pass').value;
+            const role = document.getElementById('new-user-role').value;
+            if(email && pass) {
+                users.push({ email, pass, role });
+                localStorage.setItem('sys_users', JSON.stringify(users));
+                alert("Account created!");
+                document.getElementById('new-user-email').value = '';
+                document.getElementById('new-user-pass').value = '';
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('sys_tasks', JSON.stringify(tasks));
+        }
+    </script>
+</body>
+</html>
